@@ -1,3 +1,6 @@
+const API_BASE = (import.meta.env.VITE_API_URL ?? "").replace(/\/+$/, "");
+const apiUrl = (path: string) => `${API_BASE}${path}`;
+
 export type CatalogueItem = { uid: number; cls: string; image_url: string; color: string; occasion: string };
 
 export type Prediction = {
@@ -27,17 +30,17 @@ async function parse<T>(r: Response): Promise<T> {
   return (await r.json()) as T;
 }
 
-export const getHealth = () => fetch("/api/health").then((r) => parse<Health>(r));
-export const getOptions = () => fetch("/api/options").then((r) => parse<Options>(r));
+export const getHealth = () => fetch(apiUrl("/api/health")).then((r) => parse<Health>(r));
+export const getOptions = () => fetch(apiUrl("/api/options")).then((r) => parse<Options>(r));
 
 export function classify(file: File) {
   const fd = new FormData();
   fd.append("file", file);
-  return fetch("/api/classify", { method: "POST", body: fd }).then((r) => parse<Prediction>(r));
+  return fetch(apiUrl("/api/classify"), { method: "POST", body: fd }).then((r) => parse<Prediction>(r));
 }
 
 export function generate(body: Record<string, string | number | null>) {
-  return fetch("/api/generate", {
+  return fetch(apiUrl("/api/generate"), {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
   }).then((r) => parse<{ images: string[]; disclaimer: string }>(r));
 }
@@ -46,9 +49,9 @@ const qs = (o: Record<string, string>) =>
   new URLSearchParams(Object.entries(o).filter(([, v]) => v !== "")).toString();
 
 export const getCatalogue = (f: Record<string, string>) =>
-  fetch(`/api/catalogue?${qs(f)}`).then((r) => parse<{ items: CatalogueItem[] }>(r));
+  fetch(apiUrl(`/api/catalogue?${qs(f)}`)).then((r) => parse<{ items: CatalogueItem[] }>(r));
 export const getFamily = (f: Record<string, string>) =>
-  fetch(`/api/family?${qs(f)}`).then((r) => parse<FamilyResult>(r));
+  fetch(apiUrl(`/api/family?${qs(f)}`)).then((r) => parse<FamilyResult>(r));
 
 export const CLASS_NAMES: Record<string, string> = {
   kemis: "Habesha kemis (የሀበሻ ቀሚስ)",

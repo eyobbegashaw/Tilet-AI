@@ -19,7 +19,7 @@ export default function Header({ theme, onToggleTheme }: HeaderProps) {
         <div className="brand-text">
           <h1>
             TILET <span className="brand-ethiopic">ጥለት</span> AI
-            <span className="brand-badge">Prototype</span>
+            <span className="brand-badge">Version 1.0.0 Prototype</span>
           </h1>
           <p>Ethiopian Traditional Clothing Recognition and Design Support</p>
         </div>

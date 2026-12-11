@@ -13,4 +13,6 @@ UNCERTAIN_THRESHOLD = float(os.environ.get("TILET_UNCERTAIN", "0.70"))
 CNN_ONLY = [s.strip() for s in os.environ.get("TILET_CNN_ONLY", "").split(",") if s.strip()]
 
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
-ALLOWED_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
+_default_origins = ["http://localhost:5173", "http://127.0.0.1:5173"]
+_extra_origins = [s.strip().rstrip("/") for s in os.environ.get("TILET_ORIGINS", "").split(",") if s.strip()]
+ALLOWED_ORIGINS = _default_origins + _extra_origins
