@@ -10,6 +10,8 @@ type GarmentUploadProps = {
   previewUrl: string | null;
   busy: boolean;
   error: string | null;
+  actionLabel?: string;
+  busyLabel?: string;
   onSelectFile: (file: File | null, validationError?: string) => void;
   onAnalyse: () => void;
   onClear: () => void;
@@ -26,6 +28,8 @@ export default function GarmentUpload({
   previewUrl,
   busy,
   error,
+  actionLabel = "Recognise Garment",
+  busyLabel = "Analysing...",
   onSelectFile,
   onAnalyse,
   onClear,
@@ -132,7 +136,7 @@ export default function GarmentUpload({
           disabled={!file || busy}
         >
           {busy ? <Loader2 size={17} className="spin" aria-hidden="true" /> : <ScanSearch size={17} aria-hidden="true" />}
-          <span>{busy ? "Analysing..." : "Recognise Garment"}</span>
+          <span>{busy ? busyLabel : actionLabel}</span>
         </button>
 
         <button

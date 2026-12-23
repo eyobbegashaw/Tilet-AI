@@ -1,7 +1,7 @@
-import { BookOpen, Info, ScanSearch, Sparkles } from "lucide-react";
+import { BookOpen, Info, Layers, ScanSearch, Sparkles } from "lucide-react";
 import { Health } from "../api";
 
-export type TabId = "classify" | "generate" | "about";
+export type TabId = "classify" | "segment" | "generate" | "about";
 
 type NavItem = {
   id: TabId;
@@ -12,6 +12,7 @@ type NavItem = {
 
 const NAV_ITEMS: NavItem[] = [
   { id: "classify", label: "Recognise a Garment", needs: "classifier", icon: ScanSearch },
+  { id: "segment", label: "Garment Segmentation", needs: "segmenter", icon: Layers },
   { id: "generate", label: "Design Ideas", needs: "generator", icon: Sparkles },
   { id: "about", label: "About Tilet", icon: Info },
 ];

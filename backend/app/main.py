@@ -11,8 +11,9 @@ from .catalogue import Catalogue
 from .classifier import Classifier
 from .generator import CondGenerator
 from .preprocess import BadImage
+from .segmenter import GarmentSegmenter
 
-state = {"clf": None, "gen": None, "cat": None}
+state = {"clf": None, "gen": None, "seg": None, "cat": None}
 
 
 @asynccontextmanager
@@ -20,9 +21,11 @@ async def lifespan(app: FastAPI):
     # Models are loaded ONCE at start-up (slow), never per request.
     state["clf"] = Classifier.load(config.CNN_DIR, config.UNCERTAIN_THRESHOLD, config.CNN_ONLY or None)
     state["gen"] = CondGenerator.load(config.GEN_PATH)
+    state["seg"] = GarmentSegmenter.load(config.UNET_PATH)
     state["cat"] = Catalogue.load(config.CATALOGUE_DIR)
     print("classifier:", list(state["clf"].nets) if state["clf"] else "NOT INSTALLED",
-          "| generator:", bool(state["gen"]), "| catalogue:", None if state["cat"] is None else len(state["cat"].df))
+          "| generator:", bool(state["gen"]), "| segmenter:", bool(state["seg"]),
+          "| catalogue:", None if state["cat"] is None else len(state["cat"].df))
     yield
 
 
@@ -42,7 +45,12 @@ def _need(key: str, what: str):
 
 @app.get("/api/health")
 def health():
-    return {"classifier": state["clf"] is not None, "generator": state["gen"] is not None, "catalogue": state["cat"] is not None}
+    return {
+        "classifier": state["clf"] is not None,
+        "generator": state["gen"] is not None,
+        "segmenter": state["seg"] is not None,
+        "catalogue": state["cat"] is not None,
+    }
 
 
 @app.get("/api/options")
@@ -62,6 +70,16 @@ def classify(file: UploadFile = File(...)):
     cat = state["cat"]
     res["similar"] = cat.search(cls_=res["label"], limit=12) if cat is not None and not res["uncertain"] else []
     return res
+
+
+@app.post("/api/segment")
+def segment(file: UploadFile = File(...)):
+    seg = _need("seg", "The garment segmenter")
+    data = file.file.read(config.MAX_UPLOAD_BYTES + 1)          # the upload is processed in memory and never stored
+    try:
+        return seg.segment(data)
+    except BadImage as e:
+        raise HTTPException(400, str(e))
 
 
 class GenerateRequest(BaseModel):

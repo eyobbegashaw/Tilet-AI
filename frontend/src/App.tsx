@@ -6,6 +6,7 @@ import Navigation, { TabId } from "./components/Navigation";
 import AboutPage from "./pages/AboutPage";
 import ClassifyPage from "./pages/ClassifyPage";
 import GeneratePage from "./pages/GeneratePage";
+import SegmentPage from "./pages/SegmentPage";
 
 export default function App() {
   const [tab, setTab] = useState<TabId>("classify");
@@ -43,6 +44,7 @@ export default function App() {
 
         <main className="app-main">
           {tab === "classify" && <ClassifyPage />}
+          {tab === "segment" && <SegmentPage />}
           {tab === "generate" && <GeneratePage />}
           {tab === "about" && <AboutPage />}
         </main>

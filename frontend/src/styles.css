@@ -918,6 +918,37 @@ input:focus-visible {
   background: #FFFFFF;
 }
 
+.seg-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px;
+}
+
+.seg-card {
+  margin: 0;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.seg-card img {
+  width: 100%;
+  max-height: 280px;
+  object-fit: contain;
+  display: block;
+  background: #FFFFFF;
+}
+
+.seg-card figcaption {
+  padding: 9px 12px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ink);
+  border-top: 1px solid var(--border);
+  text-align: center;
+}
+
 .hint {
   color: var(--ink-muted);
   font-size: 0.85rem;

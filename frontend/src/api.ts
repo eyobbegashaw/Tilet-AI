@@ -11,7 +11,16 @@ export type Prediction = {
   similar: CatalogueItem[];
 };
 
-export type Health = { classifier: boolean; generator: boolean; catalogue: boolean };
+export type Health = { classifier: boolean; generator: boolean; segmenter: boolean; catalogue: boolean };
+export type SegmentationResult = {
+  mask: string;
+  overlay: string;
+  foreground_pct: number;
+  foreground_pixels: number;
+  total_pixels: number;
+  width: number;
+  height: number;
+};
 export type Options = {
   generator: Record<string, string[]> | null;
   catalogue: { classes: string[]; colors: string[]; occasions: string[] } | null;
@@ -37,6 +46,12 @@ export function classify(file: File) {
   const fd = new FormData();
   fd.append("file", file);
   return fetch(apiUrl("/api/classify"), { method: "POST", body: fd }).then((r) => parse<Prediction>(r));
+}
+
+export function segment(file: File) {
+  const fd = new FormData();
+  fd.append("file", file);
+  return fetch(apiUrl("/api/segment"), { method: "POST", body: fd }).then((r) => parse<SegmentationResult>(r));
 }
 
 export function generate(body: Record<string, string | number | null>) {

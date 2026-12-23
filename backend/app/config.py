@@ -6,6 +6,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MODELS_DIR = Path(os.environ.get("TILET_MODELS", ROOT / "models"))
 CNN_DIR = MODELS_DIR / "cnn"                                   # *_best.pth files from the CNN notebook
 GEN_PATH = MODELS_DIR / "cgan" / "generator_ema_final.pth"     # file from the cGAN notebook
+UNET_PATH = MODELS_DIR / "u-net" / "unet_best.pth"             # file from the U-Net notebook
 CATALOGUE_DIR = Path(os.environ.get("TILET_CATALOGUE", ROOT / "data" / "catalogue"))  # master.csv + images/
 
 UNCERTAIN_THRESHOLD = float(os.environ.get("TILET_UNCERTAIN", "0.70"))
