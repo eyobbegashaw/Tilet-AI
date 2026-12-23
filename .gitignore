@@ -4,5 +4,4 @@ node_modules/
 dist/
 backend/data/catalogue/images/*
 backend/data/catalogue/master.csv
-backend/models/u-net/*.pth
 .env
