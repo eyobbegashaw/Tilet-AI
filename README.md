@@ -1,89 +1,102 @@
-# TILET (ጥለት) AI — System Overview
+<div align="center">
 
-TILET AI is an academic prototype for **Ethiopian traditional clothing recognition** and **experimental design generation**, built with a **React + TypeScript (Vite)** frontend and a **FastAPI + PyTorch (CPU)** backend.
+# TILET (ጥለት) AI
 
+**Ethiopian Traditional Clothing Recognition, Segmentation & Experimental Design Support**
+
+![FastAPI](https://img.shields.io/badge/Backend-FastAPI%20%2B%20PyTorch-092D5C?style=flat-square)
+![React](https://img.shields.io/badge/Frontend-React%20%2B%20TypeScript%20%2B%20Vite-D6A52A?style=flat-square)
+![Models](https://img.shields.io/badge/Models-CNN%20Ensemble%20%7C%20U--Net%20%7C%20cGAN-079455?style=flat-square)
+![Privacy](https://img.shields.io/badge/Uploads-In--Memory%20Only-102747?style=flat-square)
+
+</div>
+
+---
+
+## Core Idea
+
+**TILET AI** is an academic AI platform dedicated to Ethiopian traditional attire — **Habesha Kemis (የሀበሻ ቀሚስ)**, **Men's Traditional Clothing**, and **Netela / Gabi (ነጠላ / ጋቢ)**. It unifies three from-scratch deep learning pipelines into a modern, responsive web interface:
+
+| Capability | Model / Engine | What It Does |
+|---|---|---|
+| **Garment Recognition** | 3-Model CNN Ensemble (`EfficientNet-B0`, `MobileNetV3 Large`, `ResNet-50`) | Classifies uploaded garments, averages softmax probabilities, flags low-confidence predictions (`< 0.70`), and shows per-model breakdowns. |
+| **Garment Segmentation** | From-Scratch **U-Net** (`256×256`) | Extracts binary foreground garment masks, generates a 50% green segmentation overlay, and reports foreground pixel coverage. |
+| **Design Ideas (Experimental)** | Conditional GAN (**cGAN EMA**) | Generates exploratory garment concept images conditioned on garment type, base colour, embroidery colour, motif, and occasion. |
+| **Reference Catalogue** *(Optional)* | CSV + Image Index (`master.csv`) | Filters reference garments by class, colour, occasion, and adult family pairings (`kemis` / `men`). |
+
+---
+
+## System Architecture
+
+```mermaid
+flowchart LR
+    U["Browser (React + TypeScript + Vite :5173)"] -->|/api/*| API["FastAPI Server (:8000)"]
+    API --> CLF["CNN Ensemble (classifier.py)"]
+    API --> SEG["U-Net Segmenter (segmenter.py)"]
+    API --> GEN["cGAN Generator (generator.py)"]
+    API -.->|optional| CAT["Catalogue Filter (catalogue.py)"]
 ```
-Browser (React + Vite, :5173)
-   ── /api/* ──▶ FastAPI (:8000)
-                    ├── Classifier (from-scratch CNN ensemble)
-                    ├── CondGenerator (EMA cGAN generator)
-                    └── Catalogue (CSV metadata + images, optional)
-```
+
+- **Single Startup Load**: All available models are loaded **once at server startup** (`lifespan` in `backend/app/main.py`). Missing checkpoints disable only their corresponding UI tab via `GET /api/health`.
+- **In-Memory Privacy**: Uploaded images (`JPEG`, `PNG`, `WEBP` up to `5 MB`) are validated and processed strictly in memory and never stored on disk.
+- **Training-Inference Parity**: Classification uses EXIF correction, alpha-to-white flattening, square letterboxing, and checkpoint normalization (`preprocess.py`); U-Net uses `[0, 1]` RGB resizing and `sigmoid > 0.5` thresholding (`segmenter.py`).
 
 ---
 
-## 1. How the System Works
+## UI/UX & Frontend Design
 
-### Startup & Model Loading
-- All models and optional catalogue data are loaded **once at server startup** via the FastAPI `lifespan` handler (`backend/app/main.py`).
-- Every component is optional: if a model or dataset is missing, `/api/health` reports `false` for that component and the corresponding UI tab is disabled.
-- `TILET_CNN_ONLY` can be set to a comma-separated list of checkpoint stems (e.g., `efficientnet_b0_seed42_best,mobilenet_v3_large_seed42_best`) to load a subset of CNN models.
+Built with **React 18**, **TypeScript**, **Vite**, and **Lucide** icons in `frontend/src/`:
 
-### Garment Recognition Pipeline (`POST /api/classify`)
-1. **Validation & Preprocessing (`backend/app/preprocess.py`)**:
-   - Uploaded images are read **in memory only** and never written to disk.
-   - Only `JPEG`, `PNG`, and `WEBP` files up to **5 MB** (and within `40,000,000` pixels) are accepted.
-   - Images undergo EXIF orientation correction, alpha/transparency flattening onto white `(255, 255, 255)`, aspect-ratio-preserving square letterboxing (`letterbox`), and channel normalization (`normalize_array`).
-2. **From-Scratch CNN Ensemble (`backend/app/classifier.py`)**:
-   - Loads `*_best.pth` checkpoints from `backend/models/cnn/` (`efficientnet_b0`, `mobilenet_v3_large`, `resnet50`) built with `weights=None` and verified to carry `"init": "random"`.
-   - Computes softmax probabilities for each model (`per_model`) and averages them across all loaded models to produce the **ensemble prediction**.
-   - If the top ensemble confidence is below `TILET_UNCERTAIN` (default `0.70`), the decision is flagged as `"uncertain"`.
-3. **UI Display**:
-   - Shows the uploaded garment preview, ensemble prediction with confidence percentage, per-class probability bars, and an expandable **Individual Model Outputs** breakdown for each loaded CNN.
-
-### Experimental Design Generation (`POST /api/generate`)
-- Uses a conditional GAN EMA generator (`Generator` in `backend/app/generator.py`) loaded from `backend/models/cgan/generator_ema_final.pth`.
-- Takes user-selected conditions (`garment`, `base_color`, `embroidery_color`, `motif`, `occasion`) and samples latent vectors `z` to generate 1–8 PNG concepts returned as base64 data URLs with an experimental disclaimer.
-
-### Reference Catalogue & Family Matching (`GET /api/catalogue`, `GET /api/family`)
-- When `backend/data/catalogue/master.csv` and `images/*.jpg` are present, `Catalogue` (`backend/app/catalogue.py`) indexes verified rows and supports filtering by garment class, colour, and occasion, as well as a mother (`kemis`) / father (`men`) filter with step-by-step filter relaxation.
+- **Design System**: Navy Blue (`#092D5C`), Ethiopian Gold (`#D6A52A`), Soft White (`#F4F7FC`), and Dark Mode (`[data-theme="dark"]` persisted in `localStorage`).
+- **Two-Column Workspaces**: Drag-and-drop image upload + undistorted preview (`GarmentUpload`, `ImagePreview`) paired with live prediction cards (`RecognitionResult`, `PredictionBar`, `ModelDetails`) and segmentation views (`SegmentPage`).
+- **Responsive Layout**: Adapts cleanly across desktop, tablet, and mobile screens with accessible contrast and keyboard focus states.
 
 ---
 
-## 2. Project Structure
+## Quick Start
 
-- `backend/app/` — FastAPI app (`main.py`), settings (`config.py`), preprocessing (`preprocess.py`), CNN ensemble (`classifier.py`), cGAN generator (`generator.py`), catalogue (`catalogue.py`), checkpoint loader (`checkpoint.py`).
-- `backend/tests/test_basic.py` — Unit tests for preprocessing and catalogue filtering (no model files required).
-- `backend/tools/parity_check.py` — Compares backend ensemble probabilities against Colab notebook outputs.
-- `frontend/src/` — React + TypeScript UI (`App.tsx`, `api.ts`, `styles.css`, `components/`, `pages/`).
-- `render.yaml` — Deployment blueprint for Render (backend web service + frontend static site).
-
----
-
-## 3. Running Locally
-
-### Backend
-```bash
+### 1. Backend (`FastAPI + PyTorch CPU`)
+```powershell
 cd backend
 python -m venv .venv
-# Windows: .venv\Scripts\activate        Mac/Linux: source .venv/bin/activate
-pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
-pip install -r requirements.txt
-python tests/test_basic.py
-uvicorn app.main:app --reload --port 8000
+.\.venv\Scripts\python.exe -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe tests\test_basic.py
+.\.venv\Scripts\uvicorn.exe app.main:app --reload --port 8000
 ```
-API docs are available at `http://localhost:8000/docs` and health status at `http://localhost:8000/api/health`.
+> API Docs: `http://localhost:8000/docs` · Health: `http://localhost:8000/api/health`
 
-### Frontend
-```bash
+### 2. Frontend (`React + Vite`)
+```powershell
 cd frontend
 npm install
 npm run dev
 ```
-Open `http://localhost:5173`. Vite proxies `/api` and `/catalogue-images` to `http://localhost:8000`.
+> Web App: `http://localhost:5173` (Vite proxies `/api` and `/catalogue-images` to port `8000`)
 
 ---
 
-## 4. API Endpoints
-- `GET /api/health` — Availability of `classifier`, `generator`, and `catalogue`.
-- `GET /api/options` — Available condition options for the generator and catalogue.
-- `POST /api/classify` — Multipart `file` upload returning ensemble and per-model predictions.
-- `POST /api/generate` — JSON request returning generated PNG data URLs and experimental disclaimer.
-- `GET /api/catalogue?cls=&color=&occasion=` — Filtered catalogue sample.
-- `GET /api/family?color=&occasion=` — Filtered adult reference pairs (`mother` / `father`).
+## API & Configuration
+
+| Endpoint | Method | Purpose |
+|---|---|---|
+| `/api/health` | `GET` | Reports loaded status of `classifier`, `generator`, `segmenter`, and `catalogue` |
+| `/api/options` | `GET` | Returns available generator and catalogue filter options |
+| `/api/classify` | `POST` | Multipart image upload → ensemble & per-model probabilities |
+| `/api/segment` | `POST` | Multipart image upload → U-Net mask, overlay, and foreground % |
+| `/api/generate` | `POST` | JSON conditions → experimental cGAN PNG concepts |
+| `/api/catalogue` & `/api/family` | `GET` | Optional reference catalogue and family-matching queries |
+
+**Environment Variables**:
+- `TILET_MODELS` — Models root directory (default `backend/models`)
+- `TILET_CNN_ONLY` — Comma-separated CNN checkpoint stems to load (e.g. `efficientnet_b0_seed42_best,mobilenet_v3_large_seed42_best`)
+- `TILET_UNCERTAIN` — Confidence threshold (default `0.70`)
+- `TILET_ORIGINS` — Additional comma-separated CORS origins for production
+- `VITE_API_URL` — Backend base URL for production frontend builds
 
 ---
 
-## 5. Configuration & Safeguards
-- **Environment variables**: `TILET_MODELS`, `TILET_CATALOGUE`, `TILET_UNCERTAIN` (`0.70`), `TILET_CNN_ONLY`, `TILET_ORIGINS` (backend CORS), and `VITE_API_URL` (frontend API base URL).
-- **Privacy & scope**: Uploads are processed in memory and never stored; generated outputs are experimental concepts rather than sewing patterns or culturally authoritative designs.
+## Scope & Ethical Notes
+
+- This is an **academic prototype**. Predictions do not determine regional or cultural origin, and cGAN outputs are experimental concepts rather than authoritative designs or sewing patterns.
+- All user uploads are processed in memory and discarded immediately after inference.
